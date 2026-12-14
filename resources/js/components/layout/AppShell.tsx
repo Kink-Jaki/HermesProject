@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useApi } from '../../hooks/useApi';
 import { errorMessage } from '../../services/http';
 import { fetchSuratMasukCount } from '../../services/dashboardService';
+import ConnectionBanner from '../system/ConnectionBanner';
 import ConfirmModal from '../ui/ConfirmModal';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
@@ -47,6 +48,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             ) : null}
 
             <div className="min-h-screen lg:pl-[260px]">
+                <ConnectionBanner />
                 <Topbar
                     onLogout={() => setConfirmLogout(true)}
                     onMenuClick={() => setSidebarOpen(true)}

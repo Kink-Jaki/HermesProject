@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useRouter } from '../router/RouterContext';
 import { errorMessage } from '../services/http';
+import ConnectionBanner from '../components/system/ConnectionBanner';
+import SystemUnavailablePage from '../components/system/SystemUnavailablePage';
 import Alert from '../components/ui/Alert';
 import Icon from '../components/ui/Icon';
 import Spinner from '../components/ui/Spinner';
@@ -58,6 +60,10 @@ export default function LoginPage() {
             navigate('/dashboard', { replace: true });
         }
     }, [status, navigate]);
+
+    if (status === 'unavailable') {
+        return <SystemUnavailablePage mode="login" />;
+    }
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -161,6 +167,7 @@ export default function LoginPage() {
 
             <section className="flex min-h-screen items-center justify-center bg-white px-5 py-12 sm:px-10">
                 <div className="w-full max-w-[420px]">
+                    <ConnectionBanner className="mb-7 rounded-xl border" />
                     <div className="mb-9 flex items-center gap-2.5 lg:hidden">
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-900 text-white">
                             <Icon name="shield" size={22} />

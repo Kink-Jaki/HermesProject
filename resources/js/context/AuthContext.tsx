@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { clearCachedUser, readCachedUser, writeCachedUser } from '../services/authCache';
 import { fetchCurrentUser, isAdminRole, login as loginRequest, logout as logoutRequest } from '../services/authService';
-import { UNAUTHORIZED_EVENT } from '../services/http';
+import { getAuthToken, isServiceUnavailable, UNAUTHORIZED_EVENT } from '../services/http';
+import { SYSTEM_ONLINE_EVENT } from '../services/systemService';
 import type { AuthSession, AuthUser, LoginCredentials } from '../types';
 
-type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
+type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'unavailable';
 
 interface AuthContextValue {
     user: AuthUser | null;
@@ -18,19 +20,43 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const [user, setUser] = useState<AuthUser | null>(null);
-    const [status, setStatus] = useState<AuthStatus>('loading');
+    const [user, setUser] = useState<AuthUser | null>(() => readCachedUser());
+    const [status, setStatus] = useState<AuthStatus>(() => (
+        getAuthToken() && readCachedUser() ? 'authenticated' : 'loading'
+    ));
 
     const refresh = useCallback(async () => {
+        const cachedUser = readCachedUser();
+
+        if (cachedUser) {
+            setUser(cachedUser);
+        }
+
         try {
             const currentUser = await fetchCurrentUser();
 
             setUser(currentUser);
+            writeCachedUser(currentUser);
             setStatus('authenticated');
 
             return currentUser;
-        } catch {
+        } catch (reason) {
+            if (isServiceUnavailable(reason)) {
+                const fallbackUser = cachedUser ?? readCachedUser();
+
+                if (fallbackUser && getAuthToken()) {
+                    setUser(fallbackUser);
+                    setStatus('authenticated');
+                } else {
+                    setUser(null);
+                    setStatus('unavailable');
+                }
+
+                return null;
+            }
+
             setUser(null);
+            clearCachedUser();
             setStatus('unauthenticated');
 
             return null;
@@ -42,18 +68,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const handleUnauthorized = () => {
             setUser(null);
+            clearCachedUser();
             setStatus('unauthenticated');
         };
 
-        window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+        const handleSystemOnline = () => {
+            void refresh();
+        };
 
-        return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+        window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+        window.addEventListener(SYSTEM_ONLINE_EVENT, handleSystemOnline);
+
+        return () => {
+            window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+            window.removeEventListener(SYSTEM_ONLINE_EVENT, handleSystemOnline);
+        };
     }, [refresh]);
 
     const login = useCallback(async (credentials: LoginCredentials) => {
         const session = await loginRequest(credentials);
 
         setUser(session.user);
+        writeCachedUser(session.user);
         setStatus('authenticated');
 
         return session;
@@ -64,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             await logoutRequest();
         } finally {
             setUser(null);
+            clearCachedUser();
             setStatus('unauthenticated');
         }
     }, []);

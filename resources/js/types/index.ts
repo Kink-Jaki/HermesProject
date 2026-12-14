@@ -4,6 +4,18 @@ export type StatusSurat = 'Baru' | 'Terdisposisi' | 'Selesai';
 
 export type UserRole = string;
 
+export type SystemStatus = 'online' | 'checking' | 'server_unavailable' | 'database_unavailable' | 'offline';
+
+export interface SystemHealth {
+    status: 'online' | 'server_unavailable' | 'database_unavailable';
+    code: string | null;
+}
+
+export interface ServerUnavailableDetail {
+    code: string | null;
+    status: number | null;
+}
+
 export interface AuthUser {
     id: string | number | null;
     name: string;
@@ -27,6 +39,7 @@ export interface LoginCredentials {
 
 export interface ApiErrorPayload {
     message?: string;
+    code?: string;
     errors?: Record<string, string | string[]>;
 }
 

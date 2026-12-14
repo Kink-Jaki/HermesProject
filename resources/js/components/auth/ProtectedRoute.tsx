@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useRouter } from '../../router/RouterContext';
+import SystemUnavailablePage from '../system/SystemUnavailablePage';
 import FullPageLoader from '../ui/FullPageLoader';
 
 export default function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -19,6 +20,10 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
 
     if (status === 'loading') {
         return <FullPageLoader />;
+    }
+
+    if (status === 'unavailable') {
+        return <SystemUnavailablePage mode="session" />;
     }
 
     if (status !== 'authenticated') {

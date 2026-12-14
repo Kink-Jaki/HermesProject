@@ -127,8 +127,6 @@ export async function fetchCurrentUser(): Promise<AuthUser> {
 }
 
 export async function logout(): Promise<void> {
-    setAuthToken(null);
-
     try {
         await request<unknown>('/api/logout', {
             method: 'POST',
@@ -140,5 +138,7 @@ export async function logout(): Promise<void> {
         if (!canIgnore) {
             throw error;
         }
+    } finally {
+        setAuthToken(null);
     }
 }

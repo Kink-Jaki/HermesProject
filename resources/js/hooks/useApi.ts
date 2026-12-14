@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { errorMessage } from '../services/http';
 import type { ApiState } from '../types';
 
 export function useApi<T>(fetcher: () => Promise<T>): ApiState<T> {
@@ -31,11 +32,7 @@ export function useApi<T>(fetcher: () => Promise<T>): ApiState<T> {
                     return;
                 }
 
-                const message = reason instanceof Error && reason.message.trim() !== ''
-                    ? reason.message
-                    : 'Data tidak dapat dimuat. Silakan coba lagi.';
-
-                setError(message);
+                setError(errorMessage(reason, 'Data tidak dapat dimuat. Silakan coba lagi.'));
                 setLoading(false);
             });
 
